@@ -1,0 +1,10 @@
+name: mac-helper
+on: [push, workflow_dispatch]
+jobs:
+  helper:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash helper/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: install-mac, path: dist/install-mac.sh }
