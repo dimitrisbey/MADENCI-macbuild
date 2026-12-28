@@ -1,0 +1,31 @@
+#!/bin/bash
+# Jeton .pkg dosya adından okunur (Worker koyar); kurulumun kendisi mevcut install-mac.sh, oturum açan kullanıcı olarak.
+API="https://maadenci.com"
+u=$(stat -f%Su /dev/console); uid=$(id -u "$u")
+asuser() { launchctl asuser "$uid" sudo -u "$u" -H "$@"; }
+fail() {
+  echo "MADENCI: $1" >&2
+  # komut satırı kurulumunda (CI) pencere açma
+  [ -n "$COMMAND_LINE_INSTALL" ] || asuser osascript -e 'on run a' -e 'display dialog (item 1 of a) with title "MADENCI" buttons {"OK"} with icon stop' -e 'end run' "$1"
+  exit 1
+}
+[ "$uid" != 0 ] || fail "Oturum açmış kullanıcı bulunamadı. / No logged-in user."
+tok=$(basename "$1" | grep -oE '[0-9]{1,12}\.[0-9a-f]{64}')
+[ -n "$tok" ] || fail "Dosya adı değiştirilmiş. maadenci.com profilinizden yeniden indirin. / The file was renamed. Download it again from your maadenci.com profile."
+cd /
+run() {
+  sh=$(curl -fsSL --max-time 60 "$API/api/mac-installer?t=$tok") || { out="✗ Siteye bağlanılamadı. / Could not reach the site."; return 1; }
+  out=$(printf '%s\n' "$sh" | asuser bash 2>&1)
+}
+while :; do
+  run; rc=$?
+  echo "$out"
+  res=$(printf '%s\n' "$out" | grep -E '^(✓|!) ')
+  [ $rc = 0 ] || res=$(printf '%s\n' "$out" | sed -n '/✗/,$p')
+  # komut satırı kurulumunda (CI) pencere açma
+  [ -z "$COMMAND_LINE_INSTALL" ] || exit $rc
+  btns='{"Tamam"}'
+  { [ $rc != 0 ] || printf '%s\n' "$res" | grep -q '^!'; } && btns='{"Kapat", "Yeniden Dene"}'
+  b=$(asuser osascript -e 'on run a' -e "button returned of (display dialog (item 1 of a) with title \"MADENCI\" buttons $btns default button (count of $btns) giving up after 300)" -e 'end run' "${res:-Kurulum başarısız.}")
+  [ "$b" = "Yeniden Dene" ] || exit $rc
+done
