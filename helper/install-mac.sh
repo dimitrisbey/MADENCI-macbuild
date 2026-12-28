@@ -166,7 +166,8 @@ use strict; use warnings;
 my $f = shift; open my $in, '<:raw', $f or die "$f: $!\n"; my @l = <$in>; close $in;
 my %t = (Type => '-3', ScriptFolder => 'MADENCI', Enabled => '1');
 my (@s, %seen, $out, $found); $out = '';
-for my $line (@l) {
+for (@l) {
+  my $line = $_;  # kopya: doğrudan @l üzerinde dönülürse değişiklik fark edilmez ve dosya yazılmaz
   my $hit = join('/', @s) =~ m{/Software/Image-Line/FL Studio \d+(\.\d+)*/Devices/MIDI input/MADENCI$};
   if ($line =~ /<Key Name="([^"]*)"\s*(\/?)>/) { push @s, $1 unless $2; }
   elsif ($line =~ m{</Key>}) {
