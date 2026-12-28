@@ -50,7 +50,8 @@ static void load(void) {
   if (!m || !c) { fprintf(stderr, "CoreMIDI yüklenemedi (macOS değil mi?)\n"); exit(1); }
   CFStr = sym(c, "CFStringCreateWithCString"); CFGet = sym(c, "CFStringGetCString");
   CFRel = sym(c, "CFRelease"); RunLoop = sym(c, "CFRunLoopRun");
-  kName = *(CFStringRef *)sym(m, "kMIDIPropertyName"); kUID = *(CFStringRef *)sym(m, "kMIDIPropertyUniqueID");
+  // kMIDIPropertyName / kMIDIPropertyUniqueID sabitlerinin değerleri; sembolden okununca ad sorgusu -50 verdi
+  kName = CFStr(0, "name", UTF8); kUID = CFStr(0, "uniqueID", UTF8);
   ClientCreate = sym(m, "MIDIClientCreate"); DestCreate = sym(m, "MIDIDestinationCreate"); SrcCreate = sym(m, "MIDISourceCreate");
   Received = sym(m, "MIDIReceived"); InPort = sym(m, "MIDIInputPortCreate"); OutPort = sym(m, "MIDIOutputPortCreate");
   Connect = sym(m, "MIDIPortConnectSource"); Send = sym(m, "MIDISend");
@@ -62,7 +63,7 @@ static void load(void) {
 static void ep_name(Ref e, char *b, size_t n) {
   CFStringRef s = 0; b[0] = 0;
   int32_t err = GetStr(e, kName, &s);
-  if (err) fprintf(stderr, "Ad okunamadı: %d\n", (int)err);
+  if (err) fprintf(stderr, "Ad okunamadı: %d (ref=%u anahtar=%p)\n", (int)err, (unsigned)e, kName);
   else if (s) { CFGet(s, b, (long)n, UTF8); CFRel(s); }
 }
 static Ref find(int dst, const char *want) {
